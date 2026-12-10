@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story Chapter Manager</title>
+<style>
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    padding: 20px;
+    font-family: Arial, sans-serif;
+    background: #f4f5f7;
+    color: #222;
+}
+.container {
+    max-width: 1100px;
+    margin: auto;
+}
+h1 {
+    margin-top: 0;
+}
+.panel {
+    background: white;
+    padding: 18px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 7px #00000012;
+}
+button, input, textarea {
+    font: inherit;
+}
+button {
+    border: none;
+    border-radius: 6px;
+    padding: 9px 14px;
+    cursor: pointer;
+    background: #333;
+    color: white;
+}
+button:hover {
+    opacity: .85;
+}
+button:disabled {
+    opacity: .4;
+    cursor: default;
+}
+input[type="file"] {
+    max-width: 100%;
+}
+input[type="text"], textarea {
+    width: 100%;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    padding: 10px;
+    background: white;
+}
+textarea {
+    resize: vertical;
+    line-height: 1.6;
+}
+#chapterList {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 350px;
+    overflow-y: auto;
+}
+.chapter-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.chapter-select {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+    background: #eee;
+    color: #222;
+    overflow-wrap: anywhere;
+}
+.chapter-select.active {
+    background: #333;
+    color: white;
+}
+.delete-button {
+    background: #b83232;
+}
+.secondary {
+    background: #666;
+}
+.green {
+    background: #26734d;
+}
+.danger {
+    background: #a22;
+}
+#editor {
+    min-height: 600px;
+}
+
+#dialoguePreview {
+    min-height: 260px;
+    margin-top: 10px;
+}
+
+#characterSelect {
+    min-width: 220px;
+    max-width: 100%;
+    padding: 9px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: white;
+    font: inherit;
+}
+
+.dialogue-tools {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid #ddd;
+}
+#addition {
+    min-height: 130px;
+}
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+.row > * {
+    margin-bottom: 5px;
+}
+#status {
+    color: #26734d;
+    font-size: 14px;
+    min-height: 20px;
+}
+#selectedTitle {
+    overflow-wrap: anywhere;
+}
+.small {
+    color: #666;
+    font-size: 13px;
+}
+.hidden {
+    display: none;
+}
+@media (max-width: 600px) {
+    body {
+        padding: 10px;
+    }
+    .panel {
+        padding: 13px;
+    }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>Story Chapter Manager</h1>
+
+<div class="panel">
+    <h2>1. Import TXT</h2>
+    <div class="row">
+        <input type="file" id="fileInput" accept=".txt,text/plain">
+        <button onclick="importFile()">Import</button>
+    </div>
+    <p class="small">
+        Lines beginning with ⭐ or 🌟 are treated as chapter boundaries.
+        Text before the first boundary is kept as Settings / Introduction.
+    </p>
+</div>
+
+<div class="panel">
+    <h2>2. Chapters</h2>
+    <div id="chapterList"></div>
+    <div class="row" style="margin-top:14px">
+        <button class="green" onclick="createChapter()">+ New Chapter</button>
+    </div>
+</div>
+
+<div class="panel">
+    <h2>3. Edit Selected Chapter</h2>
+    <h3 id="selectedTitle">No chapter selected</h3>
+    <textarea id="editor" placeholder="Select a chapter to edit..." disabled></textarea>
+    <div class="row" style="margin-top:10px">
+        <button onclick="saveEdit()" id="saveEditButton" disabled>Save Changes</button>
+        <button class="delete-button" onclick="deleteChapter()" id="deleteButton" disabled>Delete Chapter</button>
+    </div>
+
+    <div class="dialogue-tools">
+        <h3>Character Dialogue Filter</h3>
+        <p class="small">Detects dialogue written as Character「...」 or Character『...』 in the selected chapter.</p>
+        <div class="row">
+            <select id="characterSelect" disabled>
+                <option value="">No characters found</option>
+            </select>
+            <button onclick="copySelectedDialogue()" id="copySelectedButton" disabled>Copy Selected Character</button>
+            <button class="secondary" onclick="copyAllDialogues()" id="copyAllButton" disabled>Copy All Dialogues</button>
+        </div>
+        <textarea id="dialoguePreview" placeholder="Detected dialogue will appear here..." readonly></textarea>
+        <div class="row" style="margin-top:8px">
+            <button class="green" onclick="replaceWithSelectedDialogue()" id="replaceSelectedButton" disabled>Replace Chapter with Selected Dialogue</button>
+            <button class="green" onclick="replaceWithAllDialogues()" id="replaceAllButton" disabled>Replace Chapter with All Dialogues</button>
+        </div>
+    </div>
+</div>
+
+<div class="panel">
+    <h2>4. Add Continuation</h2>
+    <textarea id="addition" placeholder="Paste the next part of your story here..."></textarea>
+    <div class="row" style="margin-top:10px">
+        <button class="green" onclick="appendText()" id="appendButton" disabled>Add to Selected Chapter</button>
+    </div>
+</div>
+
+<div class="panel">
+    <h2>5. Replace</h2>
+    <input type="text" id="replaceSearch" placeholder="Word or text to find">
+    <input type="text" id="replaceWith" placeholder="Replace with" style="margin-top:8px">
+    <div class="row" style="margin-top:10px">
+        <select id="replaceScope">
+            <option value="chapter">Selected Chapter</option>
+            <option value="all">All Chapters</option>
+        </select>
+        <button onclick="replaceText()">Replace</button>
+    </div>
+</div>
+
+<div class="panel">
+    <h2>6. Export</h2>
+    <input type="text" id="exportFilename" placeholder="Export file name (default: story_latest.txt)" style="margin-bottom:8px">
+    <div class="row">
+        <button onclick="downloadTxt()" class="green">Download Full TXT</button>
+    </div>
+    <p id="status"></p>
+</div>
+
+</div>
+
+<script>
+const STORAGE_KEY = "story_chapter_manager_v1";
+const EXPORT_FILENAME_KEY = "story_chapter_manager_export_filename_v1";
+
+let chapters = [];
+let selectedId = null;
+
+function makeId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2);
+}
+
+function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(chapters));
+    showStatus("Automatically saved.");
+}
+
+function showStatus(message) {
+    document.getElementById("status").textContent = message;
+}
+
+function parseText(text) {
+    const matches = [...text.matchAll(/^[ \t]*[⭐🌟].*$/gm)];
+    const result = [];
+
+    if (matches.length === 0) {
+        if (text.length > 0) {
+            result.push({
+                id: makeId(),
+                title: "Settings / Introduction",
+                text: text
+            });
+        }
+        return result;
+    }
+
+    if (matches[0].index > 0) {
+        result.push({
+            id: makeId(),
+            title: "Settings / Introduction",
+            text: text.slice(0, matches[0].index)
+        });
+    }
+
+    for (let i = 0; i < matches.length; i++) {
+        const start = matches[i].index;
+        const end = i + 1 < matches.length
+            ? matches[i + 1].index
+            : text.length;
+
+        const sectionText = text.slice(start, end);
+        const title = sectionText.split(/\r?\n/, 1)[0].trim();
+
+        result.push({
+            id: makeId(),
+            title: title || "Untitled Chapter",
+            text: sectionText
+        });
+    }
+
+    return result;
+}
+
+function importFile() {
+    const file = document.getElementById("fileInput").files[0];
+
+    if (!file) {
+        alert("Please select a TXT file.");
+        return;
+    }
+
+    if (chapters.length > 0) {
+        const confirmed = confirm(
+            "Importing a new file will replace the currently loaded story. Continue?"
+        );
+
+        if (!confirmed) return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function(event) {
+        chapters = parseText(event.target.result);
+        selectedId = chapters.length ? chapters[0].id : null;
+        saveData();
+        render();
+        showStatus("TXT imported successfully.");
+    };
+
+    reader.onerror = function() {
+        alert("The file could not be read.");
+    };
+
+    reader.readAsText(file, "UTF-8");
+}
+
+function render() {
+    const list = document.getElementById("chapterList");
+    list.innerHTML = "";
+
+    chapters.forEach((chapter, index) => {
+        const item = document.createElement("div");
+        item.className = "chapter-item";
+
+        const select = document.createElement("button");
+        select.className = "chapter-select";
+        if (chapter.id === selectedId) {
+            select.classList.add("active");
+        }
+
+        select.textContent = (index + 1) + ". " + chapter.title;
+        select.onclick = () => selectChapter(chapter.id);
+
+        item.appendChild(select);
+        list.appendChild(item);
+    });
+
+    const selected = chapters.find(c => c.id === selectedId);
+    const hasSelection = !!selected;
+
+    document.getElementById("selectedTitle").textContent =
+        hasSelection ? selected.title : "No chapter selected";
+
+    document.getElementById("editor").value =
+        hasSelection ? selected.text : "";
+
+    document.getElementById("editor").disabled = !hasSelection;
+    document.getElementById("saveEditButton").disabled = !hasSelection;
+    document.getElementById("deleteButton").disabled = !hasSelection;
+    document.getElementById("appendButton").disabled = !hasSelection;
+    updateDialogueTools();
+}
+
+function extractDialogues(text) {
+    const dialogues = [];
+    const lines = text.split(/\r?\n/);
+
+    lines.forEach(line => {
+        const match = line.match(/^\s*([^「『\r\n]+?)\s*[「『].*[」』]\s*$/);
+        if (!match) return;
+
+        const character = match[1].trim();
+        if (!character) return;
+
+        dialogues.push({ character, line });
+    });
+
+    return dialogues;
+}
+
+function updateDialogueTools() {
+    const editor = document.getElementById("editor");
+    const select = document.getElementById("characterSelect");
+    const dialogues = extractDialogues(editor.value);
+    const previousCharacter = select.value;
+    const characters = [...new Set(dialogues.map(item => item.character))];
+
+    select.innerHTML = "";
+
+    if (characters.length === 0) {
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = "No characters found";
+        select.appendChild(option);
+        select.disabled = true;
+    } else {
+        characters.forEach(character => {
+            const option = document.createElement("option");
+            option.value = character;
+            option.textContent = character;
+            select.appendChild(option);
+        });
+        select.disabled = false;
+        select.value = characters.includes(previousCharacter) ? previousCharacter : characters[0];
+    }
+
+    const hasDialogues = dialogues.length > 0;
+    document.getElementById("copyAllButton").disabled = !hasDialogues;
+    document.getElementById("replaceAllButton").disabled = !hasDialogues;
+    updateSelectedDialogue();
+}
+
+function getSelectedDialogues() {
+    const character = document.getElementById("characterSelect").value;
+    return extractDialogues(document.getElementById("editor").value)
+        .filter(item => item.character === character)
+        .map(item => item.line);
+}
+
+function updateSelectedDialogue() {
+    const selected = getSelectedDialogues();
+    document.getElementById("dialoguePreview").value = selected.join("\n");
+    document.getElementById("copySelectedButton").disabled = selected.length === 0;
+    document.getElementById("replaceSelectedButton").disabled = selected.length === 0;
+}
+
+async function copyText(text) {
+    if (!text) return;
+
+    try {
+        await navigator.clipboard.writeText(text);
+        showStatus("Copied to clipboard.");
+    } catch {
+        const temporary = document.createElement("textarea");
+        temporary.value = text;
+        document.body.appendChild(temporary);
+        temporary.select();
+        const success = document.execCommand("copy");
+        temporary.remove();
+        showStatus(success ? "Copied to clipboard." : "Copy failed. Please copy the text manually.");
+    }
+}
+
+function copySelectedDialogue() {
+    copyText(getSelectedDialogues().join("\n"));
+}
+
+function copyAllDialogues() {
+    const all = extractDialogues(document.getElementById("editor").value)
+        .map(item => item.line);
+    copyText(all.join("\n"));
+}
+
+function replaceChapterText(newText) {
+    const chapter = chapters.find(c => c.id === selectedId);
+    if (!chapter) return;
+    if (!newText) {
+        alert("There is no dialogue to replace the chapter with.");
+        return;
+    }
+    if (!confirm("Replace the entire chapter text with the extracted dialogue?")) return;
+
+    chapter.text = newText;
+    chapter.title = newText.split(/\r?\n/, 1)[0].trim() || "Untitled Chapter";
+    saveData();
+    render();
+    showStatus("Chapter text replaced with dialogue.");
+}
+
+function replaceWithSelectedDialogue() {
+    replaceChapterText(getSelectedDialogues().join("\n"));
+}
+
+function replaceWithAllDialogues() {
+    const all = extractDialogues(document.getElementById("editor").value)
+        .map(item => item.line);
+    replaceChapterText(all.join("\n"));
+}
+
+function selectChapter(id) {
+    selectedId = id;
+    render();
+}
+
+function autoSaveEdit() {
+    const chapter = chapters.find(c => c.id === selectedId);
+    if (!chapter) return;
+
+    chapter.text = document.getElementById("editor").value;
+    chapter.title = chapter.text.split(/\r?\n/, 1)[0].trim()
+        || "Untitled Chapter";
+
+    saveData();
+
+    document.getElementById("selectedTitle").textContent = chapter.title;
+    const index = chapters.findIndex(c => c.id === selectedId);
+    const buttons = document.querySelectorAll("#chapterList .chapter-select");
+    if (index !== -1 && buttons[index]) {
+        buttons[index].textContent = (index + 1) + ". " + chapter.title;
+    }
+}
+
+function saveEdit() {
+    const chapter = chapters.find(c => c.id === selectedId);
+    if (!chapter) return;
+
+    chapter.text = document.getElementById("editor").value;
+    chapter.title = chapter.text.split(/\r?\n/, 1)[0].trim()
+        || "Untitled Chapter";
+
+    saveData();
+    render();
+}
+
+function appendText() {
+    const chapter = chapters.find(c => c.id === selectedId);
+    const addition = document.getElementById("addition").value;
+
+    if (!chapter) return;
+
+    if (!addition.trim()) {
+        alert("Please enter some text.");
+        return;
+    }
+
+    if (chapter.text.length > 0 && !chapter.text.endsWith("\n")) {
+        chapter.text += "\n";
+    }
+
+    chapter.text += addition;
+
+    document.getElementById("addition").value = "";
+
+    saveData();
+    render();
+}
+
+function createChapter() {
+    const chapter = {
+        id: makeId(),
+        title: "🌟",
+        text: "🌟"
+    };
+
+    chapters.push(chapter);
+    selectedId = chapter.id;
+
+    saveData();
+    render();
+
+    document.getElementById("editor").focus();
+}
+
+function deleteChapter() {
+    const index = chapters.findIndex(c => c.id === selectedId);
+    if (index === -1) return;
+
+    if (!confirm("Delete this chapter permanently?")) return;
+
+    chapters.splice(index, 1);
+
+    if (chapters.length > 0) {
+        selectedId = chapters[Math.min(index, chapters.length - 1)].id;
+    } else {
+        selectedId = null;
+    }
+
+    saveData();
+    render();
+}
+
+function downloadTxt() {
+    if (chapters.length === 0) {
+        alert("There is no story to download.");
+        return;
+    }
+
+    const rawName = document.getElementById("exportFilename").value.trim();
+    let filename = rawName || "story_latest.txt";
+    if (!filename.toLowerCase().endsWith(".txt")) {
+        filename += ".txt";
+    }
+
+    const content = chapters.map(c => c.text).join("");
+    const blob = new Blob([content], {
+        type: "text/plain;charset=utf-8"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    URL.revokeObjectURL(url);
+}
+
+function replaceText() {
+    const searchText = document.getElementById("replaceSearch").value;
+    const replacement = document.getElementById("replaceWith").value;
+    const scope = document.getElementById("replaceScope").value;
+
+    if (!searchText) {
+        alert("Please enter the text to find.");
+        return;
+    }
+
+    let targets;
+    if (scope === "chapter") {
+        const selected = chapters.find(c => c.id === selectedId);
+        if (!selected) {
+            alert("Please select a chapter.");
+            return;
+        }
+        targets = [selected];
+    } else {
+        targets = chapters;
+    }
+
+    let count = 0;
+    targets.forEach(chapter => {
+        const occurrences = chapter.text.split(searchText).length - 1;
+        if (occurrences > 0) {
+            chapter.text = chapter.text.split(searchText).join(replacement);
+            count += occurrences;
+        }
+    });
+
+    if (count === 0) {
+        showStatus("No matching text found.");
+        return;
+    }
+
+    saveData();
+    render();
+    showStatus("Replaced " + count + " occurrence(s).");
+}
+
+function loadData() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+
+    if (saved) {
+        try {
+            chapters = JSON.parse(saved);
+            selectedId = chapters.length ? chapters[0].id : null;
+        } catch {
+            chapters = [];
+            selectedId = null;
+        }
+    }
+
+    const savedFilename = localStorage.getItem(EXPORT_FILENAME_KEY);
+    if (savedFilename !== null) {
+        document.getElementById("exportFilename").value = savedFilename;
+    }
+
+    render();
+}
+
+document.getElementById("characterSelect").addEventListener("change", updateSelectedDialogue);
+document.getElementById("editor").addEventListener("input", () => {
+    autoSaveEdit();
+    updateDialogueTools();
+});
+document.getElementById("exportFilename").addEventListener("input", (event) => {
+    localStorage.setItem(EXPORT_FILENAME_KEY, event.target.value);
+});
+
+loadData();
+</script>
+</body>
+</html>
