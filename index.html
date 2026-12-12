@@ -103,12 +103,17 @@ textarea {
 }
 #dialoguePreview,
 #dialogueReplacement {
+    display: block;
+    width: 100%;
     height: 220px;
     min-height: 220px;
     max-height: 220px;
     margin-top: 10px;
     resize: none;
-    overflow-y: auto;
+    overflow: auto;
+    white-space: pre;
+    line-height: 1.6;
+    tab-size: 4;
 }
 #characterSelect {
     min-width: 220px;
@@ -126,8 +131,9 @@ textarea {
 }
 .dialogue-comparison {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+    width: 100%;
 }
 .dialogue-column {
     min-width: 0;
@@ -227,6 +233,7 @@ textarea {
                 <textarea
                     id="dialoguePreview"
                     placeholder="Original dialogue will appear here..."
+                    wrap="off"
                     readonly
                 ></textarea>
             </div>
@@ -236,6 +243,7 @@ textarea {
                 <textarea
                     id="dialogueReplacement"
                     placeholder="Paste the revised dialogue here..."
+                    wrap="off"
                     disabled
                 ></textarea>
             </div>
@@ -268,9 +276,14 @@ textarea {
         <select id="replaceScope">
             <option value="chapter">Selected Chapter</option>
             <option value="all">All Chapters</option>
+            <option value="character">Selected Character's Dialogue</option>
         </select>
         <button onclick="replaceText()">Replace</button>
     </div>
+    <p class="small" style="margin-top:8px">
+        「Selected Character's Dialogue」は、上の Character Dialogue Filter で選んだキャラのセリフ行のみを対象に置換します。
+        他のキャラのセリフや地の文は変更されません。
+    </p>
 </div>
 
 <div class="panel">
@@ -504,6 +517,25 @@ function updateSelectedDialogue() {
         selected.length === 0;
 }
 
+function syncDialogueScroll(source, target) {
+    target.scrollTop = source.scrollTop;
+    target.scrollLeft = source.scrollLeft;
+}
+
+document.getElementById("dialoguePreview").addEventListener("scroll", () => {
+    syncDialogueScroll(
+        document.getElementById("dialoguePreview"),
+        document.getElementById("dialogueReplacement")
+    );
+});
+
+document.getElementById("dialogueReplacement").addEventListener("scroll", () => {
+    syncDialogueScroll(
+        document.getElementById("dialogueReplacement"),
+        document.getElementById("dialoguePreview")
+    );
+});
+
 async function copyText(text) {
     if (!text) return;
 
@@ -732,6 +764,68 @@ function replaceText() {
         return;
     }
 
+    // Selected Character's Dialogue only
+    if (scope === "character") {
+        const character = document.getElementById("characterSelect").value;
+
+        if (!character) {
+            alert("Please select a character from the Character Dialogue Filter first.");
+            return;
+        }
+
+        const chapter = chapters.find(c => c.id === selectedId);
+
+        if (!chapter) {
+            alert("Please select a chapter.");
+            return;
+        }
+
+        const selectedDialogues = getSelectedDialogues();
+
+        if (selectedDialogues.length === 0) {
+            alert("No dialogue found for the selected character in this chapter.");
+            return;
+        }
+
+        // Use current editor content so any unsaved typing is included
+        const lines = document.getElementById("editor").value.split(/\r?\n/);
+        let count = 0;
+
+        selectedDialogues.forEach(item => {
+            const originalLine = lines[item.index];
+            if (typeof originalLine === "undefined") return;
+
+            const occurrences = originalLine.split(searchText).length - 1;
+
+            if (occurrences > 0) {
+                lines[item.index] = originalLine.split(searchText).join(replacement);
+                count += occurrences;
+            }
+        });
+
+        if (count === 0) {
+            showStatus("No matching text found in the selected character's dialogue.");
+            return;
+        }
+
+        chapter.text = lines.join("\n");
+        chapter.title = chapter.text.split(/\r?\n/, 1)[0].trim()
+            || "Untitled Chapter";
+
+        // Keep editor in sync
+        document.getElementById("editor").value = chapter.text;
+
+        saveData();
+        render();
+
+        showStatus(
+            "Replaced " + count + " occurrence(s) in " +
+            character + "'s dialogue only."
+        );
+        return;
+    }
+
+    // Existing: Selected Chapter or All Chapters
     let targets;
 
     if (scope === "chapter") {
