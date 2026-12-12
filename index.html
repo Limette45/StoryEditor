@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -100,13 +101,14 @@ textarea {
 #editor {
     min-height: 600px;
 }
-#dialoguePreview {
-    min-height: 260px;
-    margin-top: 10px;
-}
+#dialoguePreview,
 #dialogueReplacement {
-    min-height: 260px;
+    height: 220px;
+    min-height: 220px;
+    max-height: 220px;
     margin-top: 10px;
+    resize: none;
+    overflow-y: auto;
 }
 #characterSelect {
     min-width: 220px;
@@ -121,6 +123,17 @@ textarea {
     margin-top: 14px;
     padding-top: 14px;
     border-top: 1px solid #ddd;
+}
+.dialogue-comparison {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+.dialogue-column {
+    min-width: 0;
+}
+.dialogue-column h4 {
+    margin-bottom: 0;
 }
 .row {
     display: flex;
@@ -152,6 +165,9 @@ textarea {
     }
     .panel {
         padding: 13px;
+    }
+    .dialogue-comparison {
+        grid-template-columns: 1fr;
     }
 }
 </style>
@@ -205,23 +221,31 @@ textarea {
             </button>
         </div>
 
-        <textarea
-            id="dialoguePreview"
-            placeholder="Detected dialogue will appear here..."
-            readonly
-        ></textarea>
+        <div class="dialogue-comparison">
+            <div class="dialogue-column">
+                <h4>Before</h4>
+                <textarea
+                    id="dialoguePreview"
+                    placeholder="Original dialogue will appear here..."
+                    readonly
+                ></textarea>
+            </div>
 
-        <h4>Edited Dialogue</h4>
+            <div class="dialogue-column">
+                <h4>After</h4>
+                <textarea
+                    id="dialogueReplacement"
+                    placeholder="Paste the revised dialogue here..."
+                    disabled
+                ></textarea>
+            </div>
+        </div>
+
         <p class="small">
-            Paste the revised dialogue here. Only the selected character's dialogue will be replaced.
+            Compare the original and revised dialogue above.
+            Only the selected character's dialogue will be replaced.
             The number of dialogue lines must match exactly.
         </p>
-
-        <textarea
-            id="dialogueReplacement"
-            placeholder="Paste the revised dialogue here..."
-            disabled
-        ></textarea>
 
         <div class="row" style="margin-top:8px">
             <button
@@ -230,7 +254,7 @@ textarea {
                 id="updateSelectedButton"
                 disabled
             >
-                Update Selected Character's Dialogue
+                Confirm Update
             </button>
         </div>
     </div>
@@ -417,6 +441,8 @@ function extractDialogues(text) {
 }
 
 function updateDialogueTools() {
+    document.getElementById("dialogueReplacement").value = "";
+
     const editor = document.getElementById("editor");
     const select = document.getElementById("characterSelect");
     const dialogues = extractDialogues(editor.value);
@@ -767,7 +793,10 @@ function loadData() {
 
 document.getElementById("characterSelect").addEventListener(
     "change",
-    updateSelectedDialogue
+    () => {
+        document.getElementById("dialogueReplacement").value = "";
+        updateSelectedDialogue();
+    }
 );
 
 document.getElementById("editor").addEventListener("input", () => {
