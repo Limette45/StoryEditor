@@ -184,19 +184,7 @@ textarea {
 <h1>Story Chapter Manager</h1>
 
 <div class="panel">
-    <h2>1. Import TXT</h2>
-    <div class="row">
-        <input type="file" id="fileInput" accept=".txt,text/plain">
-        <button onclick="importFile()">Import</button>
-    </div>
-    <p class="small">
-        Lines beginning with ⭐ or 🌟 are treated as chapter boundaries.
-        Text before the first boundary is kept as Settings / Introduction.
-    </p>
-</div>
-
-<div class="panel">
-    <h2>2. Chapters</h2>
+    <h2>1. Chapters</h2>
     <div id="chapterList"></div>
     <div class="row" style="margin-top:14px">
         <button class="green" onclick="createChapter()">+ New Chapter</button>
@@ -204,7 +192,7 @@ textarea {
 </div>
 
 <div class="panel">
-    <h2>3. Edit Selected Chapter</h2>
+    <h2>2. Edit Selected Chapter</h2>
     <h3 id="selectedTitle">No chapter selected</h3>
     <textarea id="editor" placeholder="Select a chapter to edit..." disabled></textarea>
     <div class="row" style="margin-top:10px">
@@ -269,7 +257,7 @@ textarea {
 </div>
 
 <div class="panel">
-    <h2>4. Replace</h2>
+    <h2>3. Replace</h2>
     <input type="text" id="replaceSearch" placeholder="Word or text to find">
     <input type="text" id="replaceWith" placeholder="Replace with" style="margin-top:8px">
     <div class="row" style="margin-top:10px">
@@ -281,17 +269,30 @@ textarea {
         <button onclick="replaceText()">Replace</button>
     </div>
     <p class="small" style="margin-top:8px">
-        "Selected Character's Dialogue" refers to the character that is set in "Character Dialogue Filter".
+        「Selected Character's Dialogue」は、上の Character Dialogue Filter で選んだキャラのセリフ行のみを対象に置換します。
+        他のキャラのセリフや地の文は変更されません。
     </p>
 </div>
 
 <div class="panel">
-    <h2>5. Export</h2>
+    <h2>4. Export</h2>
     <input type="text" id="exportFilename" placeholder="Export file name (default: story_latest.txt)" style="margin-bottom:8px">
     <div class="row">
         <button onclick="downloadTxt()" class="green">Download Full TXT</button>
     </div>
     <p id="status"></p>
+</div>
+
+<div class="panel">
+    <h2>5. Import TXT</h2>
+    <div class="row">
+        <input type="file" id="fileInput" accept=".txt,text/plain">
+        <button onclick="importFile()">Import</button>
+    </div>
+    <p class="small">
+        Lines beginning with ⭐ or 🌟 are treated as chapter boundaries.
+        Text before the first boundary is kept as Settings / Introduction.
+    </p>
 </div>
 
 </div>
