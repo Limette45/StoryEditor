@@ -203,9 +203,6 @@ textarea {
             <button onclick="copySelectedDialogue()" id="copySelectedButton" disabled>
                 Copy Selected Character
             </button>
-            <button class="secondary" onclick="copyAllDialogues()" id="copyAllButton" disabled>
-                Copy All Dialogues
-            </button>
         </div>
 
         <textarea
@@ -451,7 +448,6 @@ function updateDialogueTools() {
 
     const hasDialogues = dialogues.length > 0;
 
-    document.getElementById("copyAllButton").disabled = !hasDialogues;
     document.getElementById("copySelectedButton").disabled = true;
     document.getElementById("updateSelectedButton").disabled = true;
     document.getElementById("dialogueReplacement").disabled = !hasDialogues;
@@ -510,13 +506,6 @@ function copySelectedDialogue() {
         .map(item => item.line);
 
     copyText(selected.join("\n"));
-}
-
-function copyAllDialogues() {
-    const all = extractDialogues(document.getElementById("editor").value)
-        .map(item => item.line);
-
-    copyText(all.join("\n"));
 }
 
 function updateSelectedCharacterDialogue() {
