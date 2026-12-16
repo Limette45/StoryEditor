@@ -299,6 +299,7 @@ textarea {
 <script>
 const STORAGE_KEY = "story_chapter_manager_v1";
 const EXPORT_FILENAME_KEY = "story_chapter_manager_export_filename_v1";
+const SELECTED_CHAPTER_KEY = "story_chapter_manager_selected_chapter_v1";
 
 let chapters = [];
 let selectedId = null;
@@ -309,6 +310,7 @@ function makeId() {
 
 function saveData() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(chapters));
+    localStorage.setItem(SELECTED_CHAPTER_KEY, selectedId || "");
     showStatus("Automatically saved.");
 }
 
@@ -419,8 +421,9 @@ function render() {
     document.getElementById("selectedTitle").textContent =
         hasSelection ? selected.title : "No chapter selected";
 
-    document.getElementById("editor").value =
-        hasSelection ? selected.text : "";
+    const editor = document.getElementById("editor");
+    editor.value = hasSelection ? selected.text : "";
+    editor.dataset.chapterId = hasSelection ? selected.id : "";
 
     document.getElementById("editor").disabled = !hasSelection;
     document.getElementById("saveEditButton").disabled = !hasSelection;
@@ -648,15 +651,20 @@ function updateSelectedCharacterDialogue() {
 
 function selectChapter(id) {
     selectedId = id;
+    localStorage.setItem(SELECTED_CHAPTER_KEY, selectedId);
     render();
 }
 
 function autoSaveEdit() {
-    const chapter = chapters.find(c => c.id === selectedId);
+    const editor = document.getElementById("editor");
+    const editorChapterId = editor.dataset.chapterId;
 
+    if (!editorChapterId || editorChapterId !== selectedId) return;
+
+    const chapter = chapters.find(c => c.id === editorChapterId);
     if (!chapter) return;
 
-    chapter.text = document.getElementById("editor").value;
+    chapter.text = editor.value;
     chapter.title = chapter.text.split(/\r?\n/, 1)[0].trim()
         || "Untitled Chapter";
 
@@ -673,11 +681,13 @@ function autoSaveEdit() {
 }
 
 function saveEdit() {
-    const chapter = chapters.find(c => c.id === selectedId);
+    const editor = document.getElementById("editor");
+    if (!editor.dataset.chapterId || editor.dataset.chapterId !== selectedId) return;
 
+    const chapter = chapters.find(c => c.id === editor.dataset.chapterId);
     if (!chapter) return;
 
-    chapter.text = document.getElementById("editor").value;
+    chapter.text = editor.value;
     chapter.title = chapter.text.split(/\r?\n/, 1)[0].trim()
         || "Untitled Chapter";
 
@@ -868,7 +878,10 @@ function loadData() {
     if (saved) {
         try {
             chapters = JSON.parse(saved);
-            selectedId = chapters.length ? chapters[0].id : null;
+            const savedSelectedId = localStorage.getItem(SELECTED_CHAPTER_KEY);
+            selectedId = chapters.some(c => c.id === savedSelectedId)
+                ? savedSelectedId
+                : (chapters.length ? chapters[0].id : null);
         } catch {
             chapters = [];
             selectedId = null;
