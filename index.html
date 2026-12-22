@@ -782,54 +782,41 @@ function replaceText() {
             return;
         }
 
-        const chapter = chapters.find(c => c.id === selectedId);
-
-        if (!chapter) {
-            alert("Please select a chapter.");
-            return;
-        }
-
-        const selectedDialogues = getSelectedDialogues();
-
-        if (selectedDialogues.length === 0) {
-            alert("No dialogue found for the selected character in this chapter.");
-            return;
-        }
-
-        // Use current editor content so any unsaved typing is included
-        const lines = document.getElementById("editor").value.split(/\r?\n/);
         let count = 0;
 
-        selectedDialogues.forEach(item => {
-            const originalLine = lines[item.index];
-            if (typeof originalLine === "undefined") return;
+        chapters.forEach(chapter => {
+            const lines = chapter.text.split(/\r?\n/);
+            const dialogues = extractDialogues(chapter.text)
+                .filter(item => item.character === character);
 
-            const occurrences = originalLine.split(searchText).length - 1;
+            dialogues.forEach(item => {
+                const originalLine = lines[item.index];
+                if (typeof originalLine === "undefined") return;
 
-            if (occurrences > 0) {
-                lines[item.index] = originalLine.split(searchText).join(replacement);
-                count += occurrences;
-            }
+                const occurrences = originalLine.split(searchText).length - 1;
+
+                if (occurrences > 0) {
+                    lines[item.index] = originalLine.split(searchText).join(replacement);
+                    count += occurrences;
+                }
+            });
+
+            chapter.text = lines.join("\n");
+            chapter.title = chapter.text.split(/\r?\n/, 1)[0].trim()
+                || "Untitled Chapter";
         });
 
         if (count === 0) {
-            showStatus("No matching text found in the selected character's dialogue.");
+            showStatus("No matching text found in the selected character's dialogue across all chapters.");
             return;
         }
-
-        chapter.text = lines.join("\n");
-        chapter.title = chapter.text.split(/\r?\n/, 1)[0].trim()
-            || "Untitled Chapter";
-
-        // Keep editor in sync
-        document.getElementById("editor").value = chapter.text;
 
         saveData();
         render();
 
         showStatus(
             "Replaced " + count + " occurrence(s) in " +
-            character + "'s dialogue only."
+            character + "'s dialogue across all chapters."
         );
         return;
     }
