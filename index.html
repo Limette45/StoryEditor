@@ -203,7 +203,7 @@ textarea {
     <div class="dialogue-tools">
         <h3>Character Dialogue Filter</h3>
         <p class="small">
-            Detects dialogue written as Character「...」 or Character『...』 in the selected chapter.
+            Detects dialogue written as Character「...」, Character『...』, or Character: "..." in the selected chapter.
         </p>
 
         <div class="row">
@@ -437,7 +437,8 @@ function extractDialogues(text) {
     const lines = text.split(/\r?\n/);
 
     lines.forEach((line, index) => {
-        const match = line.match(/^\s*([^「『\r\n]+?)\s*[「『].*[」』]\s*$/);
+        const match = line.match(/^\s*([^「『\r\n]+?)\s*[「『].*[」』]\s*$/) ||
+            line.match(/^\s*([^:\r\n]+?)\s*:\s*".*"\s*$/);
 
         if (!match) return;
 
@@ -604,7 +605,8 @@ function updateSelectedCharacterDialogue() {
     }
 
     const invalidLines = replacementLines.filter(line => {
-        const match = line.match(/^\s*([^「『\r\n]+?)\s*[「『].*[」』]\s*$/);
+        const match = line.match(/^\s*([^「『\r\n]+?)\s*[「『].*[」』]\s*$/) ||
+            line.match(/^\s*([^:\r\n]+?)\s*:\s*".*"\s*$/);
 
         return !match ||
             match[1].trim() !== document.getElementById("characterSelect").value;
